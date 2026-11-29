@@ -7,24 +7,29 @@ pub fn main() {
     let bits = text;
 
     let mut bytes: Vec<u8> = Vec::new();
+    let ext_bytes: Vec<u8> = Vec::new();
     for chunk in bits.as_bytes().chunks(8) {
         let mut part = String::from_utf8(chunk.to_vec()).unwrap();
-
+        
         while part.len() < 8 {
             part.push('0');
         }
 
         let byte = u8::from_str_radix(&part, 2).unwrap();
 
+
         bytes.push(byte);
+
     }
+
+
+
 
     let byte = json_byte_map::BytesMap {
         bit_length: len,
         bytes,
     };
-    let json = serde_json::to_string_pretty(&byte).unwrap();
-    std::fs::write("bestand.huff", json)
+    std::fs::write("bestand.bin", &byte.bytes)
         .expect("Kon bestand niet schrijven");
 
 

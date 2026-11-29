@@ -2,33 +2,40 @@ use crate::json_three::{CompleteBranch, CompleteBranches};
 
 use crate::json_models::json_three;
 use crate::json_models::json_key_references;
-pub fn make_byte() {
+use crate::config::Config;
+
+pub fn make_byte(config: &Config) {
     let json = std::fs::read_to_string("src/output/json/Structure.json").expect("kon bestand niet uitlezen");
     let mut complete_group = json_key_references::Group {
         group: Vec::new(),
     };
     let branches: json_three::CompleteBranches = serde_json::from_str(&json).expect("kon json niet uitlezen");
     let mut binary = String::new();
+    let mut exist: Vec<String> = Vec::new();
 
-    for letter in "appeltaart".chars() {
+    for letter in config.name .chars() {
+            if let Some(code) =
+                find_code(
+                    &branches,
+                    &branches.branches[0],
+                    &letter.to_string(),
+                    String::new(),
+                )
+            {
 
-        if let Some(code) =
-            find_code(
-                &branches,
-                &branches.branches[0],
-                &letter.to_string(),
-                String::new(),
-            )
-        {
-            binary.push_str(&code);
-            let group = json_key_references::CompleteGroup {
-                key: letter,
-                bites: code,
-            };
+                binary.push_str(&code);
 
-            complete_group.group.push(group);
 
-        }
+                if !exist.contains(&letter.to_string()) {
+                    let group = json_key_references::CompleteGroup {
+                        key: letter,
+                        bites: code.clone(),
+                    };
+
+                    complete_group.group.push(group);
+                    exist.push(letter.to_string());
+                }
+            }
     }
 
     let json = serde_json::to_string_pretty(&complete_group).unwrap();
