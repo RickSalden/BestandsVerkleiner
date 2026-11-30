@@ -1,133 +1,79 @@
 mod json_models;
 use json_models::json_three;
-use std::io;
+mod helpers;
 
 
-pub mod make_bytes;
+pub mod Generate_code;
 pub mod decode_binary_file;
 pub mod bite_to_byte;
 pub mod config;
+pub mod test;
+pub mod calculate_frequencies;
+pub mod Build_tree;
 
 use std::collections::HashMap;
 use std::io::stdin;
-use std::process::exit;
 use config::Config;
 
-fn main() {
+// Een node in de Huffman-boom
 
-    let mut letters: Vec<String> = Vec::new();
-    let fun = test();
-    let test_text = &fun.name;
-    for letter in test_text.chars() {
-        letters.push(letter.to_string());
+
+
+
+
+
+// 4. Huffman-encoding
+fn huffman_encoding(word: &str) -> HashMap<char, String> {
+    let frequencies = calculate_frequencies::main(word);
+    let root = Build_tree::main(&frequencies);
+
+    let mut codes = HashMap::new();
+
+    if let Some(root) = root {
+        Generate_code::main(&root, String::new(), &mut codes);
     }
 
-    let mut frequent_map = HashMap::new();
-    for letter in letters.iter() {
-        let many_numbers = letters.iter().filter(|&x| x == letter).count();
+    let complete_group = Generate_code::generate_group(&codes);
 
-        frequent_map.insert(letter, many_numbers.to_string());
-    }
-    let mut frequent_vec: Vec<_> = frequent_map.iter().collect();
-    frequent_vec.sort_by_key(|item| item.1);
+    // Zet om naar JSON
+    let json = serde_json::to_string_pretty(&complete_group)
+        .expect("Kon JSON niet maken");
 
-    let mut values: Vec<i32> = Vec::new();
-    let mut keys: Vec<String> = Vec::new();
-    for (key, value) in frequent_vec.iter() {
-        values.push(value.parse::<i32>().unwrap());
-        keys.push(key.to_string());
-    }
+    // Schrijf naar bestand
+    std::fs::write("src/output/json/keys.json", json)
+        .expect("Kon keys niet opslaan");
 
-    let numbers_of_values = values.len() - 1;
-    let mut result: Vec<i32> = Vec::new();
-    let mut complete_branches = json_three::CompleteBranches {
-        branches: Vec::new(),
-    };
+    codes
+}
 
-    let mut used_keys: Vec<String> = Vec::new();
-    for (i, _) in values.iter().enumerate() {
-        if i < numbers_of_values {
-            if result.is_empty() {
+pub fn  main() {
+    let word = "lossless is een gerecht en het is lekker";
 
-                let first_value = values[i];
-                let second_value = values[i + 1];
-                let info_left_branch = json_three::LeftBranch {
-                    value: first_value,
-                    key: get_key_or_none(&*keys[i], &mut used_keys),
-                    has_relation: false,
-                    binary: 0
-                };
-                used_keys.push(keys[i].to_string());
-                let info_right_branch = json_three::RightBranch {
-                    value: second_value,
-                    key: get_key_or_none(&*keys[i + 1], &mut used_keys),
-                    has_relation: false,
-                    binary: 1
-                };
+    let codes = huffman_encoding(word);
+    let mut encoded_word = String::new();
 
-                used_keys.push(keys[i + 1].to_string());
-                let complete_branch = json_three::CompleteBranch {
-                    value: first_value + second_value,
-                    right_branch: vec![info_right_branch],
-                    left_branch: vec![info_left_branch],
-                };
-
-                complete_branches.branches.push(complete_branch);
-
-                result.push(first_value + second_value);
-            }else {
-               let third_value = values[i + 1];
-               let final_result = third_value + result[0];
-
-
-                let info_right_branch = json_three::RightBranch {
-                    value: result[0],
-                    key: get_key_or_none(&*keys[i], &mut used_keys),
-                    has_relation: true,
-                    binary: 1
-
-                };
-
-                used_keys.push(keys[i].to_string());
-                let info_left_branch = json_three::LeftBranch {
-                    value: third_value,
-                    key: get_key_or_none(&*keys[i + 1], &mut used_keys),
-                    has_relation: false,
-                    binary: 0
-                };
-                used_keys.push(keys[i + 1].to_string());
-                let complete_branch = json_three::CompleteBranch {
-                    value: result[0] + third_value,
-                    right_branch: vec![info_right_branch],
-                    left_branch: vec![info_left_branch],
-                };
-
-                complete_branches.branches.push(complete_branch);
-
-
-                result.remove(0);
-                result.push(final_result);
-            }
-
+    for character in word.chars() {
+        if let Some(code) = codes.get(&character) {
+            encoded_word.push_str(code);
         }
-
     }
-    complete_branches.branches.reverse();
-    let json = serde_json::to_string_pretty(&complete_branches).unwrap();
-    let file_name = "src/output/json/Structure.json".to_string();
-    std::fs::write(file_name, json).expect("TODO: panic message");
 
-    make_bytes::make_byte(&fun);
-    bite_to_byte::main();
-}
-fn get_key_or_none(key: &str, used_keys: &mut Vec<String>) -> String {
-    if used_keys.contains(&key.to_string()) {
-        "none".to_string()
-    } else {
-        used_keys.push(key.to_string());
-        key.to_string()
+    println!("Originele tekst: {}", word);
+    println!("Huffman-codes:");
+
+    for (character, code) in &codes {
+        println!("{}: {}", character, code);
     }
+
+    println!("Encoded tekst: {}", encoded_word);
+    std::fs::write("src/output/txt/codes.txt", &encoded_word)
+        .expect("Kon bestand niet schrijven");
+    let back = bite_to_byte::main(encoded_word);
+    println!("Dit is de back: {:?}", back);
+    bite_to_byte::bytes_to_bite(back);
+    decode_binary_file::main();
 }
+
 
 fn test() -> Config{
     let mut config = Config {
@@ -148,7 +94,6 @@ fn test() -> Config{
 
 
 
-    let value = false;
     use std::io::stdin;
     use std::path::Path;
 
@@ -162,7 +107,7 @@ fn test() -> Config{
         }
     }
     if input.trim() == "0" {
-        'label2 : loop {
+        loop {
             println!("\x1b[1;37mEnter your files his path\x1b[0m");
             stdin().read_line(&mut path).unwrap();
             let path = path.trim();
@@ -180,7 +125,7 @@ fn test() -> Config{
     }
 
     if input.trim() == "1" {
-        'label2 : loop {
+         loop {
             println!("\x1b[1;37mEnter your .bin file his path\x1b[0m");
             stdin().read_line(&mut path).unwrap();
             let path = path.trim();

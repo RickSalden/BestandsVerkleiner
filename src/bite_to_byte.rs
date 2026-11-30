@@ -1,16 +1,15 @@
+use std::io::Read;
 use crate::json_models::json_byte_map;
 use crate::json_models::json_byte_map::BytesMap;
 
-pub fn main() {
-    let text = std::fs::read_to_string("src/output/txt/codes.txt").expect("kon bestand niet uitlezen");
+pub fn main(text: String) -> Vec<u8> {
     let len = text.len();
     let bits = text;
 
     let mut bytes: Vec<u8> = Vec::new();
-    let ext_bytes: Vec<u8> = Vec::new();
     for chunk in bits.as_bytes().chunks(8) {
         let mut part = String::from_utf8(chunk.to_vec()).unwrap();
-        
+
         while part.len() < 8 {
             part.push('0');
         }
@@ -19,29 +18,32 @@ pub fn main() {
 
 
         bytes.push(byte);
-
     }
 
-
-
-
-    let byte = json_byte_map::BytesMap {
+    let byte = BytesMap {
         bit_length: len,
         bytes,
     };
-    std::fs::write("bestand.bin", &byte.bytes)
+
+
+    let file_data = serde_json::to_vec(&byte)
+        .expect("Kon BytesMap niet omzetten");
+
+    // Schrijf alles naar het bestand
+    std::fs::write("../bestand.json", file_data)
         .expect("Kon bestand niet schrijven");
 
-
-
-    let keys = std::fs::read_to_string("bestand.huff").expect("kon bestand niet uitlezen");
+    return  byte.bytes
+}
+pub fn bytes_to_bite(bits: Vec<u8>)  {
+    let keys = std::fs::read_to_string("../bestand.json").expect("kon bestand niet uitlezen");
     let group: BytesMap = serde_json::from_str(&keys).expect("kon json niet uitlezen");
     let mut all_bites = String::from("");
     for byte in group.bytes {
 
 
          println!("Bits naar byte:");
-         println!("{} -> {}", bits, byte);
+         println!("{:?} -> {}", bits, byte);
 
          let bits_terug = format!("{:08b}", byte);
             all_bites.push_str(&bits_terug);
