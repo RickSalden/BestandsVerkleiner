@@ -33,6 +33,8 @@ pub fn main(text: String) -> Vec<u8> {
     std::fs::write("../bestand.json", file_data)
         .expect("Kon bestand niet schrijven");
 
+    std::fs::write("bestand.bin", &byte.bytes)
+        .expect("Kon bestand niet schrijven");
     return  byte.bytes
 }
 pub fn bytes_to_bite(bits: Vec<u8>)  {
