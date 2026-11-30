@@ -1,4 +1,5 @@
 use crate::json_models::json_byte_map::BytesMap;
+use crate::helpers::write_file;
 
 pub fn main(text: String) -> Vec<u8> {
     let len = text.len();
@@ -26,13 +27,16 @@ pub fn main(text: String) -> Vec<u8> {
 
     let file_data = serde_json::to_vec(&byte)
         .expect("Kon BytesMap niet omzetten");
-    
-    std::fs::write("../bestand.json", file_data)
-        .expect("Kon bestand niet schrijven");
 
+    write_file::write_file(
+        "../bestand.json".parse().unwrap(),
+        String::try_from(file_data).unwrap(),
+        "Can not write this file".parse().unwrap());
+
+   
     std::fs::write("bestand.bin", &byte.bytes)
         .expect("Kon bestand niet schrijven");
-    return  byte.bytes
+    byte.bytes
 }
 pub fn bytes_to_bite()  {
     let keys = std::fs::read_to_string("../bestand.json").expect("kon bestand niet uitlezen");
@@ -44,4 +48,5 @@ pub fn bytes_to_bite()  {
      }
     let lengte = group.bit_length;
     let finish = all_bites.chars().take(lengte).collect::<String>();
+
 }

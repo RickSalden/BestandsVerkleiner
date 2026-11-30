@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use crate::test::Node;
+use crate::structs::test::Node;
 use crate::json_models::json_key_references::{CompleteGroup, Group};
 
 pub fn main(

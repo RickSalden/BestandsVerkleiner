@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 
-pub fn main(frequencies: &HashMap<char, usize>) -> Option<Box<crate::test::Node>> {
-    let mut nodes: Vec<crate::test::Node> = Vec::new();
+pub fn main(frequencies: &HashMap<char, usize>) -> Option<Box<crate::structs::test::Node>> {
+    let mut nodes: Vec<crate::structs::test::Node> = Vec::new();
 
     for (&character, &freq) in frequencies {
-        nodes.push(crate::test::Node::new(Some(character), freq));
+        nodes.push(crate::structs::test::Node::new(Some(character), freq));
     }
 
     if nodes.is_empty() {
@@ -18,7 +18,7 @@ pub fn main(frequencies: &HashMap<char, usize>) -> Option<Box<crate::test::Node>
         let right = nodes.remove(0);
 
 
-        let merged = crate::test::Node {
+        let merged = crate::structs::test::Node {
             character: None,
             freq: left.freq + right.freq,
             left: Some(Box::new(left)),
