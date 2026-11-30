@@ -1,7 +1,9 @@
 use crate::json_models::json_byte_map::BytesMap;
 use crate::helpers::write_file;
+use crate::structs::compress::Compress;
+use crate::structs::decompress::Decompress;
 
-pub fn main(text: String) -> Vec<u8> {
+pub fn main(text: String, compress: Compress) -> Vec<u8> {
     let len = text.len();
     let bits = text;
 
@@ -25,28 +27,47 @@ pub fn main(text: String) -> Vec<u8> {
     };
 
 
-    let file_data = serde_json::to_vec(&byte)
+    let file_data = serde_json::to_vec(&byte.bit_length)
         .expect("Kon BytesMap niet omzetten");
 
+    let data = compress.new_path;
     write_file::write_file(
-        "../bestand.json".parse().unwrap(),
+        data.to_owned() +"/bestand.json",
         String::try_from(file_data).unwrap(),
         "Can not write this file".parse().unwrap());
 
    
-    std::fs::write("bestand.bin", &byte.bytes)
+    std::fs::write(data.to_owned()+"/bestand.bin", &byte.bytes)
         .expect("Kon bestand niet schrijven");
     byte.bytes
 }
-pub fn bytes_to_bite()  {
-    let keys = std::fs::read_to_string("../bestand.json").expect("kon bestand niet uitlezen");
-    let group: BytesMap = serde_json::from_str(&keys).expect("kon json niet uitlezen");
-    let mut all_bites = String::from("");
-    for byte in group.bytes {
-         let bits_terug = format!("{:08b}", byte);
-        all_bites.push_str(&bits_terug);
-     }
-    let lengte = group.bit_length;
-    let finish = all_bites.chars().take(lengte).collect::<String>();
+pub fn bytes_to_bite(compress: &Decompress) -> String {
+    // Lees de ruwe bytes uit het .bin-bestand
+    let bytes = std::fs::read(
+        compress.compressed_folder.to_owned() + "/bestand.bin"
+    ).expect("Kon bin-bestand niet uitlezen");
 
+    // Lees alleen de metadata
+    let json = std::fs::read_to_string(
+        compress.compressed_folder.to_owned() + "/bestand.json"
+    ).expect("Kon metadata niet uitlezen");
+
+    let metadata: serde_json::Value = serde_json::from_str(&json)
+        .expect("Kon JSON niet omzetten");
+
+    let bit_length = metadata
+        .as_u64()
+        .expect("Kon bit_length niet uitlezen") as usize;
+
+    // Zet bytes terug naar bits
+    let mut all_bites = String::new();
+
+    for byte in bytes {
+        all_bites.push_str(&format!("{:08b}", byte));
+    }
+
+    // Verwijder de opvulnullen
+    all_bites.chars()
+        .take(bit_length)
+        .collect::<String>()
 }
