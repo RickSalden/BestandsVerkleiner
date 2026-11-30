@@ -36,7 +36,6 @@ pub fn main(
     }
 }
 
-// Genereer de JSON Group vanuit de HashMap
 pub fn generate_group(codes: &HashMap<char, String>) -> Group {
     let mut group = Group {
         group: Vec::new(),

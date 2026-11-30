@@ -1,5 +1,3 @@
-use std::io::Read;
-use crate::json_models::json_byte_map;
 use crate::json_models::json_byte_map::BytesMap;
 
 pub fn main(text: String) -> Vec<u8> {
@@ -28,8 +26,7 @@ pub fn main(text: String) -> Vec<u8> {
 
     let file_data = serde_json::to_vec(&byte)
         .expect("Kon BytesMap niet omzetten");
-
-    // Schrijf alles naar het bestand
+    
     std::fs::write("../bestand.json", file_data)
         .expect("Kon bestand niet schrijven");
 
@@ -37,23 +34,14 @@ pub fn main(text: String) -> Vec<u8> {
         .expect("Kon bestand niet schrijven");
     return  byte.bytes
 }
-pub fn bytes_to_bite(bits: Vec<u8>)  {
+pub fn bytes_to_bite()  {
     let keys = std::fs::read_to_string("../bestand.json").expect("kon bestand niet uitlezen");
     let group: BytesMap = serde_json::from_str(&keys).expect("kon json niet uitlezen");
     let mut all_bites = String::from("");
     for byte in group.bytes {
-
-
-         println!("Bits naar byte:");
-         println!("{:?} -> {}", bits, byte);
-
          let bits_terug = format!("{:08b}", byte);
-            all_bites.push_str(&bits_terug);
-         println!("Byte naar bits:");
-         println!("{} -> {}", byte, bits_terug);
+        all_bites.push_str(&bits_terug);
      }
     let lengte = group.bit_length;
     let finish = all_bites.chars().take(lengte).collect::<String>();
-    println!("{}", "The end");
-    println!("{}", finish);
 }

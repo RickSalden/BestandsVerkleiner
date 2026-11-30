@@ -18,5 +18,4 @@ pub fn main() {
             }
         }
     }
-    println!("{}", newtext);
 }

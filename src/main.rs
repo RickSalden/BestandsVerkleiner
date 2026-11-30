@@ -1,19 +1,19 @@
 mod json_models;
-use json_models::json_three;
 mod helpers;
 
 
-pub mod Generate_code;
+pub mod generate_code;
 pub mod decode_binary_file;
 pub mod bite_to_byte;
 pub mod config;
 pub mod test;
 pub mod calculate_frequencies;
-pub mod Build_tree;
+pub mod build_tree;
 
 use std::collections::HashMap;
-use std::io::stdin;
 use config::Config;
+use std::process::Command;
+use std::path::Path;
 
 // Een node in de Huffman-boom
 
@@ -25,21 +25,19 @@ use config::Config;
 // 4. Huffman-encoding
 fn huffman_encoding(word: &str) -> HashMap<char, String> {
     let frequencies = calculate_frequencies::main(word);
-    let root = Build_tree::main(&frequencies);
+    let root = build_tree::main(&frequencies);
 
     let mut codes = HashMap::new();
 
     if let Some(root) = root {
-        Generate_code::main(&root, String::new(), &mut codes);
+        generate_code::main(&root, String::new(), &mut codes);
     }
 
-    let complete_group = Generate_code::generate_group(&codes);
+    let complete_group = generate_code::generate_group(&codes);
 
-    // Zet om naar JSON
     let json = serde_json::to_string_pretty(&complete_group)
         .expect("Kon JSON niet maken");
 
-    // Schrijf naar bestand
     std::fs::write("src/output/json/keys.json", json)
         .expect("Kon keys niet opslaan");
 
@@ -47,6 +45,7 @@ fn huffman_encoding(word: &str) -> HashMap<char, String> {
 }
 
 pub fn  main() {
+    test();
     let word = "lossless is een gerecht en het is lekker";
 
     let codes = huffman_encoding(word);
@@ -58,19 +57,11 @@ pub fn  main() {
         }
     }
 
-    println!("Originele tekst: {}", word);
-    println!("Huffman-codes:");
-
-    for (character, code) in &codes {
-        println!("{}: {}", character, code);
-    }
-
-    println!("Encoded tekst: {}", encoded_word);
     std::fs::write("src/output/txt/codes.txt", &encoded_word)
         .expect("Kon bestand niet schrijven");
     let back = bite_to_byte::main(encoded_word);
-    println!("Dit is de back: {:?}", back);
-    bite_to_byte::bytes_to_bite(back);
+
+    bite_to_byte::bytes_to_bite();
     decode_binary_file::main();
 }
 
@@ -89,7 +80,7 @@ fn test() -> Config{
     }
     let options = vec!["Compress", "Decompress"];
     for (i, option) in options.iter().enumerate() {
-        println!("\x1b[1;37m-- {option} [key {}]\x1b[0m", i + 1);
+        println!("\x1b[1;37m-- {option} [key {}]\x1b[0m", i);
     }
 
 
@@ -107,6 +98,17 @@ fn test() -> Config{
         }
     }
     if input.trim() == "0" {
+
+        let questions = vec![
+            "Enter yours file his path",
+            "Enter the name of the compressed file",
+            "Enter the path to store the file"
+        ];
+
+
+
+
+
         loop {
             println!("\x1b[1;37mEnter your files his path\x1b[0m");
             stdin().read_line(&mut path).unwrap();
@@ -115,7 +117,7 @@ fn test() -> Config{
             if dir_path.exists() {
                 let text = std::fs::read_to_string(dir_path).unwrap();
                 config.name = text;
-                return config;
+                break;
             } else {
                 println!("\x1b[1;37mPath does not exist\x1b[0m");
             }
@@ -124,26 +126,94 @@ fn test() -> Config{
 
     }
 
-    if input.trim() == "1" {
-         loop {
-            println!("\x1b[1;37mEnter your .bin file his path\x1b[0m");
-            stdin().read_line(&mut path).unwrap();
-            let path = path.trim();
-            let dir_path = Path::new(&path);
-            if dir_path.exists() {
-                let text = std::fs::read_to_string(dir_path).unwrap();
-                config.bin = text;
-            } else {
-                println!("\x1b[1;37mPath does not exist\x1b[0m");
+    let questions = vec![
+        "Enter your file path:",
+        "Enter the name of the compressed file:",
+        "Enter the path to store the file:",
+    ];
+
+    let mut answers: HashMap<String, String> = HashMap::new();
+
+    for (i, question ) in questions.iter().enumerate() {
+        loop {
+            println!("\x1b[1;37m{}\x1b[0m", question);
+
+            let mut input = String::new();
+            stdin().read_line(&mut input).unwrap();
+
+            let input = input.trim();
+
+            if !input.is_empty() {
+                answers.insert(i.to_string(), input.to_string());
+                break;
             }
 
+
+
+            println!("Invalid input");
         }
+        Command::new("cmd")
+            .args(["/c", "cls"])
+            .status()
+            .unwrap();
+
+
+    }
+    let file_path = Path::new(&answers["0"]);
+    let new_path = Path::new(&answers["2"]);
+
+    if !file_path.exists(){
+        println!("FilePath exists");
+    }
+
+
+    if !new_path.is_dir(){
+        println!("newFile  exists");
+    }
+
+
+
+
+
+    println!("{:#?}", answers);
+
+    if input.trim() == "1" {
+
+        let questions = vec![
+            "Enter your compressed folders path:",
+            "Decompress to this folder:"
+
+        ];
+
+        for (i, question) in questions.iter().enumerate() {
+            loop {
+                println!("\x1b[1;37m{}\x1b[0m", question);
+
+                let mut input = String::new();
+                stdin().read_line(&mut input).unwrap();
+
+                let input = input.trim();
+
+                if !input.is_empty() {
+                    answers.insert(i.to_string(), input.to_string());
+                    break;
+                }
+
+                println!("Invalid input");
+            }
+            Command::new("cmd")
+                .args(["/c", "cls"])
+                .status()
+                .unwrap();
+
+        }
+
+
+
+
 
     }
     return config;
-
-
-
 }
 
 
