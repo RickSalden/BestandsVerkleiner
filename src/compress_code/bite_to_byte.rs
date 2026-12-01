@@ -1,3 +1,4 @@
+use crate::helpers::create_path::create_path;
 use crate::helpers::read_file::{read_file, read_file_bytes};
 use crate::json_models::json_byte_map::BytesMap;
 use crate::helpers::write_file;
@@ -30,14 +31,19 @@ pub fn main(text: String, compress: CompressInfo) -> Vec<u8> {
     // numbers of bits for example 8112
     // Write a .bin file with the bytes
     let data = compress.new_path;
+    create_path(
+        "Can not make this folder".parse().unwrap(),
+        data.to_owned() + &*compress.compress_name.to_owned()
+    );
+
     write_file::write_file(
-        data.to_owned() + "/bestand.json",
+        data.to_owned() + &*compress.compress_name.to_owned() + "/biteLengte.json",
         String::try_from(file_data).unwrap(),
         "Can not write this file !".parse().unwrap(),
     );
 
     write_file::write_u8_file(
-        data.to_owned() + "/bestand.bin",
+        data.to_owned() + &*compress.compress_name.to_owned() +"/compressed.bin",
         byte.bytes.clone(),
         "Can not write this file !".parse().unwrap(),
     );
@@ -50,12 +56,12 @@ pub fn bytes_to_bite(compress: &DecompressInfo) -> String {
     // and saves them in their variable
     let bytes = read_file_bytes(
         "Can not read this .bin file !".parse().unwrap(),
-        compress.compressed_folder.to_owned() + "/bestand.bin"
+        compress.compressed_folder.to_owned() + "/compressed.bin"
     );
 
     let json = read_file(
         "Can not read this .json file !".parse().unwrap(),
-        compress.compressed_folder.to_owned() + "/bestand.json"
+        compress.compressed_folder.to_owned() + "/biteLengte.json"
     );
 
     let data: serde_json::Value = serde_json::from_str(&json)

@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 use crate::compress_code;
+use crate::helpers::create_path::create_path;
 use crate::helpers::read_file::read_file;
-use crate::helpers::write_file::write_file;
+use crate::helpers::write_file;
 use crate::structs::compress_info::CompressInfo;
 
 pub fn compress(compress: CompressInfo) {
@@ -22,9 +23,17 @@ pub fn compress(compress: CompressInfo) {
     let json = serde_json::to_string_pretty(&codes)
         .expect("can not make Json !");
     let path = &compress.new_path;
-    std::fs::write(path.to_owned() +"/keys.json", json)
-        .expect("Can not save keys.json !");
 
+    create_path(
+        "Can not make this folder".parse().unwrap(),
+        path.to_owned() + &*compress.compress_name.to_owned()
+    );
+
+    write_file::write_file(
+        path.to_owned() + &*compress.compress_name.to_owned() +"/keys.json",
+        String::try_from(json).unwrap(),
+        "Can not save keys.json !".parse().unwrap(),
+    );
 
 
     let mut encoded_word = String::new();
