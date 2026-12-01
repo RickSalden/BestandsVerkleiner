@@ -1,4 +1,3 @@
-pub mod config;
-pub mod test;
-pub mod compress;
-pub mod decompress;
+pub mod build_three;
+pub mod compress_info;
+pub mod decompress_info;

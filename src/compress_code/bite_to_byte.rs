@@ -1,72 +1,79 @@
+use crate::helpers::read_file::{read_file, read_file_bytes};
 use crate::json_models::json_byte_map::BytesMap;
 use crate::helpers::write_file;
-use crate::structs::compress::Compress;
-use crate::structs::decompress::Decompress;
+use crate::structs::compress_info::CompressInfo;
+use crate::structs::decompress_info::DecompressInfo;
 
-pub fn main(text: String, compress: Compress) -> Vec<u8> {
-    let len = text.len();
-    let bits = text;
+pub fn main(text: String, compress: CompressInfo) -> Vec<u8> {
 
+    // makes from each 8 bits one byte
+    // he saves te bytes in the vec
     let mut bytes: Vec<u8> = Vec::new();
-    for chunk in bits.as_bytes().chunks(8) {
+    for chunk in text.as_bytes().chunks(8) {
         let mut part = String::from_utf8(chunk.to_vec()).unwrap();
-
         while part.len() < 8 {
             part.push('0');
         }
-
         let byte = u8::from_str_radix(&part, 2).unwrap();
-
-
         bytes.push(byte);
     }
 
-    let byte = BytesMap {
-        bit_length: len,
-        bytes,
-    };
 
-
+    // convert the bytes
+    // to a different value
+    let byte = BytesMap { bit_length: text.len(), bytes, };
     let file_data = serde_json::to_vec(&byte.bit_length)
-        .expect("Kon BytesMap niet omzetten");
+        .expect("Can not compare this !");
 
+
+    // Write a new file with the original
+    // numbers of bits for example 8112
+    // Write a .bin file with the bytes
     let data = compress.new_path;
     write_file::write_file(
-        data.to_owned() +"/bestand.json",
+        data.to_owned() + "/bestand.json",
         String::try_from(file_data).unwrap(),
-        "Can not write this file".parse().unwrap());
+        "Can not write this file !".parse().unwrap(),
+    );
 
-   
-    std::fs::write(data.to_owned()+"/bestand.bin", &byte.bytes)
-        .expect("Kon bestand niet schrijven");
+    write_file::write_u8_file(
+        data.to_owned() + "/bestand.bin",
+        byte.bytes.clone(),
+        "Can not write this file !".parse().unwrap(),
+    );
+
     byte.bytes
 }
-pub fn bytes_to_bite(compress: &Decompress) -> String {
-    // Lees de ruwe bytes uit het .bin-bestand
-    let bytes = std::fs::read(
+pub fn bytes_to_bite(compress: &DecompressInfo) -> String {
+
+    // Reads al the file
+    // and saves them in their variable
+    let bytes = read_file_bytes(
+        "Can not read this .bin file !".parse().unwrap(),
         compress.compressed_folder.to_owned() + "/bestand.bin"
-    ).expect("Kon bin-bestand niet uitlezen");
+    );
 
-    // Lees alleen de metadata
-    let json = std::fs::read_to_string(
+    let json = read_file(
+        "Can not read this .json file !".parse().unwrap(),
         compress.compressed_folder.to_owned() + "/bestand.json"
-    ).expect("Kon metadata niet uitlezen");
+    );
 
-    let metadata: serde_json::Value = serde_json::from_str(&json)
-        .expect("Kon JSON niet omzetten");
+    let data: serde_json::Value = serde_json::from_str(&json)
+        .expect("Can not convert this json !");
 
-    let bit_length = metadata
+
+    // makes from the bytes bites again
+    // and return them
+    let bit_length = data
         .as_u64()
-        .expect("Kon bit_length niet uitlezen") as usize;
+        .expect("Can not convert this !") as usize;
 
-    // Zet bytes terug naar bits
     let mut all_bites = String::new();
 
     for byte in bytes {
         all_bites.push_str(&format!("{:08b}", byte));
     }
 
-    // Verwijder de opvulnullen
     all_bites.chars()
         .take(bit_length)
         .collect::<String>()

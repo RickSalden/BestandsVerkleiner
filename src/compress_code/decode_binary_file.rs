@@ -1,10 +1,9 @@
-use crate::json_models::json_key_references;
 use crate::helpers::read_file::read_file;
-use crate::structs::decompress::Decompress;
+use crate::structs::decompress_info::DecompressInfo;
 use std::collections::HashMap;
 use crate::helpers::write_file::write_file;
 
-pub fn main(bits: String, decompress: Decompress) {
+pub fn main(bits: String, decompress: DecompressInfo) {
 
     let mut new_text = String::from("");
     let mut text = bits;
@@ -14,7 +13,9 @@ pub fn main(bits: String, decompress: Decompress) {
         decompress.compressed_folder.to_owned() + "/keys.json");
 
 
-    let group: HashMap<char, String> = serde_json::from_str(&keys).expect("Can not read this file");
+    let group: HashMap<char, String> = serde_json::from_str(&keys)
+        .expect("Can not read this file");
+
 
     while !text.is_empty() {
         let mut found = false;
@@ -29,11 +30,12 @@ pub fn main(bits: String, decompress: Decompress) {
         }
 
         if !found {
-            panic!("Geen overeenkomstige Huffman-code gevonden!");
+            panic!("Can not find any similarities !");
         }
     }
-    println!("{}", new_text);
-    let ext = "test.md";
+
+
+    let file_name = decompress.new_filename;
     let path = decompress.new_path;
-    write_file(path + ext, new_text, "Can not write this file".parse().unwrap());
+    write_file(path + &*file_name + ".md", new_text, "Can not write this file".parse().unwrap());
 }

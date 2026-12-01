@@ -1,6 +1,8 @@
 use std::collections::HashMap;
-use crate::structs::test::Node;
-use crate::json_models::json_key_references::{CompleteGroup, Group};
+use crate::structs::build_three::Node;
+
+// searched the right way to te letter
+// and save that route
 
 pub fn main(
     node: &Node,
@@ -34,19 +36,4 @@ pub fn main(
             codes,
         );
     }
-}
-
-pub fn generate_group(codes: &HashMap<char, String>) -> Group {
-    let mut group = Group {
-        group: Vec::new(),
-    };
-
-    for (key, bites) in codes {
-        group.group.push(CompleteGroup {
-            key: *key,
-            bites: bites.clone(),
-        });
-    }
-
-    group
 }

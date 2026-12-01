@@ -1,42 +1,33 @@
-use crate::structs::config::Config;
 use std::collections::HashMap;
 use std::io::stdin;
-use std::path::Path;
-use std::process::Command;
-use crate::{compress_code, main, main2};
-use crate::structs::compress;
-use crate::structs::decompress;
+use crate::compress_code::start_decompress;
+use crate::compress_code::start_compress;
 
-pub fn test() {
-    view_main();
+use crate::helpers::clean_terminal::clean;
+use crate::structs::compress_info;
+use crate::structs::decompress_info;
 
-    let mut input = String::new();
-    'label: loop {
-        stdin().read_line(&mut input).unwrap();
-        match input.trim() {
-            "0" | "1" => break 'label,
-            _ => println!("\x1b[1;31mVoer 0 of 1 in\x1b[0m"),
-        }
-    }
-
+pub fn main() {
+   let input =  view_main();
     if input.trim() == "0" {
        let data = view_compress();
-        main2(data);
-        println!("\x1b[1;31mBestand is gecompressed\x1b[0m");
-        test();
+        start_compress::compress(data);
+        clean();
+        println!("\x1b[1;31m file is compressed !\x1b[0m");
+        main();
 
     } else {
         let data = view_decompress();
-        let bits = compress_code::bite_to_byte::bytes_to_bite(&data);
-        compress_code::decode_binary_file::main(bits, data);
-        println!("\x1b[1;31mBestand is degecompressed\x1b[0m");
-        test();
-
+        start_decompress::decompress(data);
+        clean();
+        println!("\x1b[1;31m file is decompressed\x1b[0m");
+        main();
     }
 }
-fn view_decompress() -> decompress::Decompress {
+fn view_decompress() -> decompress_info::DecompressInfo {
     let mut answers: HashMap<String, String> = HashMap::new();
     let questions = vec![
+        "Enter a new name for your file:",
         "Enter your compressed folders path:",
         "Decompress to this folder:",
     ];
@@ -57,14 +48,15 @@ fn view_decompress() -> decompress::Decompress {
 
             println!("Invalid input");
         }
-        Command::new("cmd").args(["/c", "cls"]).status().unwrap();
+       clean();
     }
-    decompress::Decompress {
-        compressed_folder: answers["0"].clone(),
-        new_path: answers["1"].clone(),
+    decompress_info::DecompressInfo {
+        new_filename: answers["0"].clone(),
+        compressed_folder: answers["1"].clone(),
+        new_path: answers["2"].clone(),
     }
 }
-fn view_compress() -> compress::Compress {
+fn view_compress() -> compress_info::CompressInfo {
     let questions = vec![
         "Enter your file path:",
         "Enter the name of the compressed file:",
@@ -88,15 +80,15 @@ fn view_compress() -> compress::Compress {
             }
         }
 
-
+    clean();
     }
-    compress::Compress {
+    compress_info::CompressInfo {
         current_path: answers["0"].clone(),
         compress_name: answers["1"].clone(),
         new_path: answers["2"].clone(),
     }
 }
-fn view_main(){
+fn view_main() -> String{
 
     let free_space = 1;
     let mut i = 0;
@@ -109,5 +101,17 @@ fn view_main(){
     for (i, option) in options.iter().enumerate() {
         println!("\x1b[1;37m-- {option} [key {}]\x1b[0m", i);
     }
+
+    let mut input = String::new();
+    'label: loop {
+        stdin().read_line(&mut input).unwrap();
+        clean();
+        match input.trim() {
+            "0" | "1" => break 'label,
+            _ => println!("\x1b[1;31m you only can punt a 0 or 1 in\x1b[0m"),
+
+        }
+    }
+    input
 
 }
